@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PWA Builder — HTML to App</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07070f;
+  --surface: #0f0f1a;
+  --card: #13131f;
+  --border: #1e1e30;
+  --accent: #7c3aed;
+  --accent2: #a855f7;
+  --green: #22c55e;
+  --blue: #3b82f6;
+  --text: #f0f0ff;
+  --muted: #6b6b99;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Syne',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+body::before {
+  content:'';
+  position:fixed; inset:0;
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(124,58,237,0.15), transparent);
+  pointer-events:none; z-index:0;
+}
+
+.wrap { max-width:900px; margin:0 auto; padding:0 20px; position:relative; z-index:1; }
+
+/* HEADER */
+header { padding:28px 0 20px; border-bottom:1px solid var(--border); margin-bottom:40px; display:flex; align-items:center; justify-content:space-between; }
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon { width:38px;height:38px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border-radius:10px; display:flex;align-items:center;justify-content:center; font-size:18px; }
+.logo-text { font-size:20px; font-weight:800; }
+.logo-text span { color:var(--accent2); }
+.badge { font-family:'Space Mono',monospace; font-size:10px; background:rgba(124,58,237,0.15); border:1px solid rgba(124,58,237,0.4); color:var(--accent2); padding:3px 10px; border-radius:20px; }
+
+/* HERO */
+.hero { text-align:center; margin-bottom:48px; }
+.hero h1 { font-size:clamp(28px,5vw,52px); font-weight:800; line-height:1.1; margin-bottom:12px; }
+.hero h1 .g { background:linear-gradient(90deg,var(--accent),var(--accent2),#ec4899); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.hero p { color:var(--muted); font-size:16px; max-width:480px; margin:0 auto 20px; line-height:1.6; }
+
+.install-demo {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3);
+  color:var(--green); padding:8px 16px; border-radius:20px;
+  font-family:'Space Mono',monospace; font-size:12px;
+}
+
+/* CARD */
+.card { background:var(--card); border:1px solid var(--border); border-radius:18px; overflow:hidden; margin-bottom:20px; }
+.card-head { padding:18px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+.card-head-title { font-size:14px; font-weight:700; }
+.card-head-sub { font-size:12px; color:var(--muted); font-family:'Space Mono',monospace; margin-left:auto; }
+.dot { width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+/* UPLOAD */
+.upload-pad { padding:28px 24px; }
+
+.drop-zone {
+  border:2px dashed var(--border); border-radius:14px;
+  padding:48px 24px; text-align:center; cursor:pointer;
+  transition:all .3s; background:rgba(124,58,237,0.02);
+  position:relative;
+}
+.drop-zone:hover, .drop-zone.over { border-color:var(--accent2); background:rgba(124,58,237,0.06); }
+.drop-zone input[type=file] { display:none; }
+.drop-icon { font-size:42px; display:block; margin-bottom:12px; }
+.drop-title { font-size:18px; font-weight:700; margin-bottom:6px; }
+.drop-sub { color:var(--muted); font-size:13px; font-family:'Space Mono',monospace; }
+.tags { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
+.tag { font-family:'Space Mono',monospace; font-size:11px; padding:3px 9px; border-radius:5px; border:1px solid var(--border); color:var(--muted); }
+.tag.media { border-color:rgba(168,85,247,0.4); color:var(--accent2); }
+
+#file-list { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+.fitem { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 16px; display:flex; align-items:center; gap:12px; animation:fadeIn .3s; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+.ficon { font-size:20px; flex-shrink:0; }
+.finfo { flex:1; min-width:0; }
+.fname { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fsize { font-size:11px; color:var(--muted); font-family:'Space Mono',monospace; }
+.fremove { background:none;border:none;color:#f87171;cursor:pointer;font-size:16px;opacity:.6;transition:opacity .2s;flex-shrink:0; }
+.fremove:hover { opacity:1; }
+.fbar { height:3px; background:var(--border); border-radius:2px; margin-top:6px; overflow:hidden; }
+.fbar-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:2px; }
+
+/* MEDIA PREVIEW */
+.media-preview { margin-top:16px; display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
+.thumb { border-radius:10px; overflow:hidden; aspect-ratio:1; background:var(--surface); border:1px solid var(--border); position:relative; }
+.thumb img, .thumb video { width:100%;height:100%;object-fit:cover; }
+.thumb-label { position:absolute; bottom:0;left:0;right:0; background:rgba(0,0,0,.6); font-size:10px; padding:4px 6px; font-family:'Space Mono',monospace; white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.thumb-type { position:absolute;top:6px;right:6px; background:rgba(0,0,0,.7); border-radius:4px; padding:2px 5px; font-size:9px; font-family:'Space Mono',monospace; }
+
+/* CONFIG */
+.cfg { padding:24px; }
+.cfg-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+@media(max-width:560px){.cfg-grid{grid-template-columns:1fr}}
+.fg label { display:block; font-size:11px; font-family:'Space Mono',monospace; color:var(--muted); margin-bottom:7px; letter-spacing:.5px; }
+.fg input, .fg select, .fg textarea {
+  width:100%; background:var(--surface); border:1px solid var(--border);
+  border-radius:9px; color:var(--text); padding:11px 14px;
+  font-family:'Space Mono',monospace; font-size:13px; outline:none; transition:border-color .2s;
+}
+.fg input:focus, .fg select:focus { border-color:var(--accent2); box-shadow:0 0 0 2px rgba(168,85,247,.12); }
+.fg select option { background:var(--surface); }
+.fg textarea { resize:vertical; min-height:70px; }
+
+.color-row { display:flex; gap:12px; }
+.color-group { flex:1; }
+.color-group label { display:block; font-size:11px; font-family:'Space Mono',monospace; color:var(--muted); margin-bottom:7px; }
+.color-group input[type=color] { width:100%; height:42px; border-radius:9px; border:1px solid var(--border); background:var(--surface); padding:3px; cursor:pointer; }
+
+/* ICON UPLOAD */
+.icon-row { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+.icon-box {
+  width:72px;height:72px; border-radius:16px;
+  background:var(--surface); border:2px dashed var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px; cursor:pointer; overflow:hidden; flex-shrink:0;
+  transition:border-color .2s;
+}
+.icon-box:hover { border-color:var(--accent2); }
+.icon-box input { display:none; }
+.icon-box img { width:100%;height:100%;object-fit:cover; }
+.icon-hint { font-size:12px; color:var(--muted); font-family:'Space Mono',monospace; line-height:1.7; }
+
+/* FEATURES */
+.features-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; margin-bottom:16px; }
+.feat {
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:9px; padding:10px 13px; cursor:pointer; transition:border-color .2s;
+}
+.feat:hover { border-color:#4444aa; }
+.feat.on { border-color:var(--accent2); background:rgba(168,85,247,.06); }
+.feat input { display:none; }
+.feat-toggle { width:16px;height:16px;border:1.5px solid var(--muted);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .2s; }
+.feat.on .feat-toggle { background:var(--accent2);border-color:var(--accent2);color:#000; }
+.feat-icon { font-size:16px; }
+.feat-label { font-size:13px; }
+
+/* BUILD BTN */
+.build-bar { padding:20px 24px; border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.build-stat { font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); }
+.build-stat span { color:var(--accent2); }
+.btn-build {
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff; border:none; padding:13px 32px; border-radius:11px;
+  font-family:'Syne',sans-serif; font-size:15px; font-weight:800;
+  cursor:pointer; transition:all .2s; display:flex;align-items:center;gap:8px;
+}
+.btn-build:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,58,237,.4); }
+.btn-build:disabled { opacity:.4;cursor:not-allowed;transform:none; }
+
+/* ERROR */
+.err { background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:9px;padding:11px 16px;font-size:13px;color:#f87171;margin:0 24px 16px;display:none; }
+
+/* PROGRESS */
+#prog-sec { display:none; padding:24px; border-top:1px solid var(--border); }
+.prog-title { font-size:14px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px; }
+.spin { width:15px;height:15px;border:2px solid rgba(168,85,247,.2);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite; }
+@keyframes spin{to{transform:rotate(360deg)}}
+.prog-wrap { background:var(--surface);border-radius:5px;height:5px;margin-bottom:14px;overflow:hidden; }
+.prog-bar { height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:5px;width:0%;transition:width .4s; }
+.prog-steps { display:flex;flex-direction:column;gap:7px; }
+.pstep { font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px; }
+.pstep.act { color:var(--text); }
+.pstep.done { color:var(--green); }
+
+/* RESULT */
+#result-sec { display:none; padding:28px 24px; border-top:1px solid var(--border); }
+.result-top { text-align:center; margin-bottom:24px; }
+.result-top .ri { font-size:52px;margin-bottom:12px; }
+.result-top h2 { font-size:24px;font-weight:800;margin-bottom:6px; }
+.result-top p { color:var(--muted);font-size:14px; }
+
+/* HOW TO INSTALL */
+.how-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:24px; }
+@media(max-width:560px){.how-grid{grid-template-columns:1fr}}
+.how-card { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px; }
+.how-card h4 { font-size:14px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px; }
+.how-card ol { padding-left:18px; }
+.how-card li { font-size:12px;color:var(--muted);margin-bottom:5px;font-family:'Space Mono',monospace;line-height:1.5; }
+.how-card li strong { color:var(--text); }
+
+.result-info { background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:20px; }
+.ri-grid { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+.ri-item label { font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);display:block;margin-bottom:3px; }
+.ri-item span { font-size:13px;font-weight:600; }
+
+.btn-dl {
+  display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  color:#fff;border:none;padding:13px 32px;border-radius:11px;
+  font-family:'Syne',sans-serif;font-size:15px;font-weight:800;
+  cursor:pointer;transition:all .2s;
+}
+.btn-dl:hover { transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,58,237,.4); }
+.btn-reset { background:none;border:1px solid var(--border);color:var(--text);padding:13px 20px;border-radius:11px;font-family:'Syne',sans-serif;font-size:14px;cursor:pointer;transition:border-color .2s;margin-left:10px; }
+.btn-reset:hover { border-color:var(--accent2); }
+
+/* INFO CARDS */
+.info-row { display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:28px; }
+.ic { background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px; }
+.ic .ii { font-size:26px;margin-bottom:8px; }
+.ic h4 { font-size:14px;font-weight:700;margin-bottom:5px; }
+.ic p { font-size:12px;color:var(--muted);line-height:1.5; }
+
+footer { text-align:center;padding:36px 0;font-family:'Space Mono',monospace;font-size:11px;color:#333355;border-top:1px solid var(--border);margin-top:48px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📱</div>
+    <div class="logo-text">PWA<span>Builder</span></div>
+  </div>
+  <div class="badge">INSTALL LANGSUNG</div>
+</header>
+
+<div class="hero">
+  <h1>HTML + Foto + Video<br><span class="g">→ App Android</span></h1>
+  <p>Upload file web kamu termasuk gambar & video, langsung jadi app yang bisa diinstall di Android tanpa APK.</p>
+  <div class="install-demo">✅ Install langsung dari Chrome — tidak perlu Play Store</div>
+</div>
+
+<!-- UPLOAD -->
+<div class="card">
+  <div class="card-head">
+    <div class="dot"></div>
+    <div class="card-head-title">Upload File Web</div>
+    <div class="card-head-sub" id="stat-label">0 file · 0 KB</div>
+  </div>
+  <div class="upload-pad">
+    <div class="drop-zone" id="dz" onclick="document.getElementById('fi').click()">
+      <input type="file" id="fi" multiple accept=".html,.htm,.css,.js,.json,.png,.jpg,.jpeg,.gif,.svg,.webp,.mp4,.webm,.ogg,.mp3,.wav,.ttf,.woff,.woff2">
+      <span class="drop-icon">📂</span>
+      <div class="drop-title">Drop semua file di sini</div>
+      <div class="drop-sub">HTML + CSS + JS + Gambar + Video</div>
+      <div class="tags">
+        <span class="tag">.html</span>
+        <span class="tag">.css</span>
+        <span class="tag">.js</span>
+        <span class="tag media">🖼 .png .jpg .webp .gif</span>
+        <span class="tag media">🎬 .mp4 .webm</span>
+        <span class="tag media">🎵 .mp3 .wav</span>
+        <span class="tag">.svg</span>
+        <span class="tag">.ttf .woff</span>
+      </div>
+    </div>
+    <div id="file-list"></div>
+    <div class="media-preview" id="media-preview"></div>
+  </div>
+</div>
+
+<!-- CONFIG -->
+<div class="card">
+  <div class="card-head">
+    <div class="dot"></div>
+    <div class="card-head-title">Konfigurasi PWA</div>
+  </div>
+  <div class="cfg">
+
+    <div class="icon-row">
+      <label class="icon-box" id="icon-box">
+        <input type="file" id="icon-fi" accept="image/*" onchange="loadIcon(this)">
+        <span id="icon-ph">🤖</span>
+      </label>
+      <div class="icon-hint">Klik untuk upload icon app<br>Rekomendasi: 512×512px PNG<br>Akan jadi icon di homescreen Android</div>
+    </div>
+
+    <div class="cfg-grid">
+      <div class="fg"><label>NAMA APLIKASI *</label><input id="app-name" type="text" placeholder="Contoh: Galeri Ku"></div>
+      <div class="fg"><label>DESKRIPSI SINGKAT</label><input id="app-desc" type="text" placeholder="App galeri foto dan video"></div>
+      <div class="fg"><label>FILE UTAMA (ENTRY POINT)</label><input id="entry" type="text" value="index.html" placeholder="index.html"></div>
+      <div class="fg"><label>ORIENTASI</label>
+        <select id="orient">
+          <option value="any">Auto</option>
+          <option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="color-row" style="margin-bottom:16px">
+      <div class="color-group"><label>WARNA TEMA (STATUS BAR)</label><input type="color" id="theme-color" value="#7c3aed"></div>
+      <div class="color-group"><label>WARNA BACKGROUND</label><input type="color" id="bg-color" value="#07070f"></div>
+    </div>
+
+    <div style="font-size:11px;font-family:'Space Mono',monospace;color:var(--muted);margin-bottom:10px;letter-spacing:.5px;">FITUR PWA</div>
+    <div class="features-grid" id="feat-grid"></div>
+
+  </div>
+
+  <div class="err" id="err-box"></div>
+
+  <div class="build-bar">
+    <div class="build-stat">File: <span id="fc">0</span> &nbsp;·&nbsp; Ukuran: <span id="fs">0 KB</span></div>
+    <button class="btn-build" id="btn-build" onclick="startBuild()">🚀 Generate PWA</button>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="card" id="prog-card" style="display:none">
+  <div id="prog-sec" style="display:block">
+    <div class="prog-title"><div class="spin"></div>Membangun PWA App...</div>
+    <div class="prog-wrap"><div class="prog-bar" id="prog-bar"></div></div>
+    <div class="prog-steps" id="prog-steps"></div>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="card" id="result-card" style="display:none">
+  <div id="result-sec" style="display:block">
+    <div class="result-top">
+      <div class="ri">🎉</div>
+      <h2>PWA App Siap!</h2>
+      <p>Download ZIP, extract, buka di browser → Install ke HP Android</p>
+    </div>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <h4>📱 Android (Chrome)</h4>
+        <ol>
+          <li>Extract ZIP ke folder</li>
+          <li>Upload ke hosting gratis<br><strong>Netlify Drop / GitHub Pages</strong></li>
+          <li>Buka URL di Chrome Android</li>
+          <li>Tap <strong>"Add to Home Screen"</strong></li>
+          <li>✅ App ter-install seperti APK!</li>
+        </ol>
+      </div>
+      <div class="how-card">
+        <h4>💻 Test Lokal Dulu</h4>
+        <ol>
+          <li>Extract ZIP</li>
+          <li>Install Node.js</li>
+          <li>Jalankan: <strong>npx serve .</strong></li>
+          <li>Buka di Chrome: <strong>localhost:3000</strong></li>
+          <li>Test semua foto & video dulu</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="result-info">
+      <div class="ri-grid" id="ri-grid"></div>
+    </div>
+
+    <div style="text-align:center">
+      <button class="btn-dl" onclick="doDownload()">⬇️ Download PWA (.zip)</button>
+      <button class="btn-reset" onclick="doReset()">🔄 Buat Ulang</button>
+    </div>
+  </div>
+</div>
+
+<div class="info-row">
+  <div class="ic"><div class="ii">🖼️</div><h4>Foto & Video Masuk</h4><p>PNG, JPG, GIF, WebP, MP4, WebM, MP3 semua dikemas di dalam app.</p></div>
+  <div class="ic"><div class="ii">📲</div><h4>Install Tanpa Play Store</h4><p>User install langsung dari Chrome. Muncul di homescreen seperti app biasa.</p></div>
+  <div class="ic"><div class="ii">📶</div><h4>Offline Mode</h4><p>Dengan Service Worker, app tetap jalan meski tidak ada internet.</p></div>
+  <div class="ic"><div class="ii">⚡</div><h4>Performa Native</h4><p>Full screen, no browser UI, splash screen, dan bisa akses kamera & lokasi.</p></div>
+</div>
+
+<footer>PWABuilder · HTML + Media → Android App · Install Langsung Tanpa APK</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ── STATE ──
+let files = [];
+let iconB64 = null;
+let outBlob = null;
+let outName = '';
+
+// ── FEATURES ──
+const FEATS = [
+  { id:'offline', icon:'📶', label:'Offline Mode', on:true },
+  { id:'fullscreen', icon:'⛶', label:'Full Screen', on:true },
+  { id:'camera', icon:'📷', label:'Akses Kamera', on:false },
+  { id:'geo', icon:'📍', label:'Geolokasi', on:false },
+  { id:'notif', icon:'🔔', label:'Notifikasi', on:false },
+  { id:'share', icon:'🔗', label:'Web Share', on:false },
+  { id:'orientation', icon:'🔄', label:'Lock Orientasi', on:false },
+  { id:'vibrate', icon:'📳', label:'Vibrate API', on:false },
+];
+
+const fg = document.getElementById('feat-grid');
+FEATS.forEach(f => {
+  const el = document.createElement('label');
+  el.className = 'feat' + (f.on ? ' on' : '');
+  el.innerHTML = `<input type="checkbox" id="f-${f.id}" ${f.on?'checked':''}><span class="feat-icon">${f.icon}</span><span class="feat-label">${f.label}</span><span class="feat-toggle">${f.on?'✓':''}</span>`;
+  el.addEventListener('click', () => setTimeout(() => {
+    const cb = el.querySelector('input');
+    el.classList.toggle('on', cb.checked);
+    el.quuerySelector('.feat-toggle').textContent = cb.checked ? '✓' : '';
+  }, 0));
+  fg.appendChild(el);
+});
+
+// ── DRAG DROP ──
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); addFiles([...e.dataTransfer.files]); });
+document.getElementById('fi').addEventListener('change', function(){ addFiles([...this.files]); this.value=''; });
+
+const EXT_ICON = { html:'🌐',htm:'🌐',css:'🎨',js:'⚡',json:'📋',png:'🖼️',jpg:'🖼️',jpeg:'🖼️',gif:'🖼️',webp:'🖼️',svg:'🖼️',mp4:'🎬',webm:'🎬',ogg:'🎵',mp3:'🎵',wav:'🎵',ttf:'🔤',woff:'🔤',woff2:'🔤' };
+const MEDIA_TYPES = ['png','jpg','jpeg','gif','webp','svg','mp4','webm'];
+const VIDEO_TYPES = ['mp4','webm'];
+
+function addFiles(nf) {
+  nf.forEach(f => { if (!files.find(x => x.name === f.name)) files.push(f); });
+  renderFiles();
+  autoFill();
+}
+
+function renderFiles() {
+  const list = document.getElementById('file-list');
+  list.innerHTML = '';
+  files.forEach((f, i) => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const sz = f.size > 1048576 ? (f.size/1048576).toFixed(1)+' MB' : (f.size/1024).toFixed(1)+' KB';
+    const pct = Math.min(100, Math.round(f.size / 5000000 * 100));
+    const el = document.createElement('div');
+    el.className = 'fitem';
+    el.innerHTML = `<span class="ficon">${EXT_ICON[ext]||'📄'}</span>
+      <div class="finfo">
+        <div class="fname">${f.name}</div>
+        <div class="fsize">${sz}</div>
+        <div class="fbar"><div class="fbar-fill" style="width:${pct}%"></div></div>
+      </div>
+      <button class="fremove" onclick="removeFile(${i})">✕</button>`;
+    list.appendChild(el);
+  });
+  renderMediaPreview();
+  updateStats();
+}
+
+function renderMediaPreview() {
+  const wrap = document.getElementById('media-preview');
+  wrap.innerHTML = '';
+  const mediaFiles = files.filter(f => MEDIA_TYPES.includes(f.name.split('.').pop().toLowerCase()));
+  if (!mediaFiles.length) return;
+  mediaFiles.forEach(f => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const url = URL.createObjectURL(f);
+    const div = document.createElement('div');
+    div.className = 'thumb';
+    if (VIDEO_TYPES.includes(ext)) {
+      div.innerHTML = `<video src="${url}" muted playsinline style="width:100%;height:100%;object-fit:cover"></video><span class="thumb-type">🎬 VIDEO</span><div class="thumb-label">${f.name}</div>`;
+    } else {
+      div.innerHTML = `<img src="${url}" alt="${f.name}"><span class="thumb-type">🖼️</span><div class="thumb-label">${f.name}</div>`;
+    }
+    wrap.appendChild(div);
+  });
+}
+
+function removeFile(i) { files.splice(i, 1); renderFiles(); }
+
+function updateStats() {
+  const total = files.reduce((s,f) => s+f.size, 0);
+  const sz = total > 1048576 ? (total/1048576).toFixed(2)+' MB' : (total/1024).toFixed(1)+' KB';
+  document.getElementById('stat-label').textContent = `${files.length} file · ${sz}`;
+  document.getElementById('fc').textContent = files.length;
+  document.getElementById('fs').textContent = sz;
+}
+
+function autoFill() {
+  const ni = document.getElementById('app-name');
+  if (ni.value) return;
+  const h = files.find(f => f.name.endsWith('.html') || f.name.endsWith('.htm'));
+  if (h) {
+    const b = h.name.replace(/\.[^.]+$/,'').replace(/[^a-z0-9 ]/gi,' ').trim();
+    ni.value = b.charAt(0).toUpperCase() + b.slice(1) + ' App';
+    document.getElementById('entry').value = h.name;
+  }
+}
+
+function loadIcon(input) {
+  if (!input.files[0]) return;
+  const r = new FileReader();
+  r.onload = e => {
+    iconB64 = e.target.result;
+    const box = document.getElementById('icon-box');
+    box.innerHTML = `<input type="file" id="icon-fi" accept="image/*" onchange="loadIcon(this)"><img src="${iconB64}" alt="icon">`;
+  };
+  r.readAsDataURL(input.files[0]);
+}
+
+// ── VALIDATE ──
+function validate() {
+  const n = document.getElementById('app-name').value.trim();
+  if (!n) return 'Nama aplikasi wajib diisi!';
+  if (!files.length) return 'Upload minimal 1 file HTML!';
+  if (!files.some(f => /\.(html?)/i.test(f.name))) return 'Harus ada minimal 1 file .html';
+  return null;
+}
+
+// ── BUILD ──
+const STEPS = [
+  '📂 Membaca semua file...',
+  '🖼️ Memproses gambar & video...',
+  '📝 Membuat manifest.json...',
+  '⚙️ Membuat Service Worker...',
+  '🎨 Menyiapkan splash screen & icon...',
+  '📦 Mengemas semua aset...',
+  '✅ Finalisasi PWA package...',
+];
+
+async function startBuild() {
+  const e = validate();
+  if (e) { showErr(e); return; }
+  hideErr();
+  document.getElementById('btn-build').disabled = true;
+  document.getElementById('prog-card').style.display = 'block';
+  document.getElementById('result-card').style.display = 'none';
+
+  const sp = document.getElementById('prog-steps');
+  sp.innerHTML = STEPS.map((s,i) => `<div class="pstep" id="ps-${i}"><span>⬜</span> ${s}</div>`).join('');
+
+  for (let i = 0; i < STEPS.length; i++) {
+    const el = document.getElementById(`ps-${i}`);
+    el.classList.add('act');
+    el.querySelector('span').textContent = '🔄';
+    document.getElementById('prog-bar').style.width = Math.round((i+1)/STEPS.length*100) + '%';
+    await wait(350 + Math.random()*450);
+    el.classList.remove('act'); el.classList.add('done');
+    el.querySelector('span').textContent = '✅';
+  }
+
+  await doBuild();
+}
+
+async function doBuild() {
+  const appName = document.getElementById('app-name').value.trim();
+  const appDesc = document.getElementById('app-desc').value.trim() || appName;
+  const entry   = document.getElementById('entry').value.trim() || 'index.html';
+  const orient  = document.getElementById('orient').value;
+  const theme   = document.getElementById('theme-color').value;
+  const bgColor = document.getElementById('bg-color').value;
+
+  const featOn = id => { const el = document.getElementById('f-'+id); return el && el.checked; };
+
+  // ── Read all files as binary ──
+  const fileData = {};
+  for (const f of files) {
+    const buf = await f.arrayBuffer();
+    fileData[f.name] = { buf, type: f.type || 'application/octet-stream' };
+  }
+
+  // ── Manifest ──
+  const slug = appName.replace(/\s+/g,'_').replace(/[^a-zA-Z0-9_]/g,'').toLowerCase();
+  const manifest = {
+    name: appName,
+    short_name: appName.length > 12 ? appName.substring(0,12) : appName,
+    description: appDesc,
+    start_url: './' + entry,
+    display: featOn('fullscreen') ? 'standalone' : 'browser',
+    orientation: orient,
+    theme_color: theme,
+    background_color: bgColor,
+    scope: './',
+    lang: 'id',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+    screenshots: [],
+    categories: ['utilities'],
+    prefer_related_applications: false,
+  };
+  if (featOn('share')) manifest.share_target = { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } };
+
+  // ── Service Worker ──
+  const cacheFiles = ['./'+entry, ...Object.keys(fileData).map(n => './'+n)];
+  const sw = `// Service Worker — Generated by PWABuilder
+const CACHE = 'pwa-${slug}-v1';
+const ASSETS = ${JSON.stringify(cacheFiles, null, 2)};
+
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open(CACHE).then(cache => {
+      return Promise.allSettled(ASSETS.map(url =>
+        cache.add(url).catch(() => console.warn('Cache skip:', url))
+      ));
+    }).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.match(e.request).then(cached => {
+      if (cached) return cached;
+      return fetch(e.request).then(res => {
+        if (!res || res.status !== 200 || res.type === 'opaque') return res;
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return res;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});
+`;
+
+  // ── Inject SW + manifest into HTML ──
+  const htmlInject = (html) => {
+    const swScript = `
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="${theme}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="${appName}">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('SW OK', r.scope))
+      .catch(e => console.log('SW fail', e));
+  });
+}
+${featOn('notif') ? `
+// Request notification permission
+document.addEventListener('DOMContentLoaded', () => {
+  if('Notification' in window && Notification.permission === 'default'){
+    setTimeout(() => Notification.requestPermission(), 2000);
+  }
+});` : ''}
+${featOn('geo') ? `
+// Geolocation helper
+window.getLocation = () => new Promise((res,rej) => {
+  navigator.geolocation ? navigator.geolocation.getCurrentPosition(res,rej) : rej('No geo');
+});` : ''}
+${featOn('camera') ? `
+// Camera helper
+window.openCamera = async (video=false) => {
+  const constraints = video ? {video:true,audio:true} : {video:{facingMode:'environment'}};
+  return navigator.mediaDevices.getUserMedia(constraints);
+};` : ''}
+${featOn('vibrate') ? `
+// Vibrate helper
+window.vib = (pattern=[100]) => navigator.vibrate && navigator.vibrate(pattern);` : ''}
+<\/script>`;
+
+    if (html.includes('</head>')) {
+      return html.replace('</head>', swScript + '\n</head>');
+    }
+    return swScript + '\n' + html;
+  };
+
+  // ── Splash screen HTML ──
+  const splashHtml = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${appName}</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="${theme}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:${bgColor};display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,sans-serif;color:#fff;}
+.icon{width:120px;height:120px;border-radius:28px;overflow:hidden;margin-bottom:24px;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.icon img{width:100%;height:100%;object-fit:cover;}
+.icon-ph{width:100%;height:100%;background:linear-gradient(135deg,${theme},${theme}88);display:flex;align-items:center;justify-content:center;font-size:56px;}
+h1{font-size:28px;font-weight:800;margin-bottom:8px;text-align:center;}
+p{font-size:14px;opacity:.6;text-align:center;}
+.loader{margin-top:32px;width:40px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;}
+.loader-bar{height:100%;background:${theme};border-radius:2px;animation:load 1.5s ease infinite;}
+@keyframes load{0%{width:0%;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0%;margin-left:100%}}
+</style>
+</head>
+<body>
+</html>`;
+
+  // ── README ──
+  const readme = `# ${appName} — PWA App
+
+Generated by PWABuilder
+
+## Cara Install di Android
+
+### Opsi 1: Netlify Drop (PALING MUDAH — Gratis)
+1. Buka: https://app.netlify.com/drop
+2. Drag & drop SELURUH FOLDER ini ke halaman Netlify
+3. Dapat URL gratis otomatis (contoh: amazing-app-123.netlify.app)
+4. Buka URL itu di Chrome Android
+5. Tap menu ⋮ → "Add to Home Screen" / "Install App"
+6. ✅ App ter-install di HP!
+
+### Opsi 2: GitHub Pages (Gratis)
+1. Buat akun GitHub
+2. New repository → upload semua file
+3. Settings → Pages → Deploy from branch main
+4. URL: https://username.github.io/repo-name
+5. Buka di Chrome Android → Install
+
+### Opsi 3: Test Lokal
+npx serve .
+Buka http://localhost:3000 di Chrome
+
+## Fitur PWA Aktif
+- Offline Mode: ${featOn('offline') ? 'YA' : 'TIDAK'}
+- Full Screen: ${featOn('fullscreen') ? 'YA' : 'TIDAK'}
+- Kamera: ${featOn('camera') ? 'YA' : 'TIDAK'}
+- Geolokasi: ${featOn('geo') ? 'YA' : 'TIDAK'}
+- Notifikasi: ${featOn('notif') ? 'YA' : 'TIDAK'}
+
+## File Penting
+- manifest.json  → Konfigurasi PWA
+- sw.js          → Service Worker (offline)
+- icons/         → Icon app
+- splash.html    → Splash screen
+- ${entry}       → Halaman utama
+
+## Info
+- Nama: ${appName}
+- Tema: ${theme}
+- Orientasi: ${orient}
+`;
+
+  // ── Build ZIP ──
+  const zip = new JSZip();
+
+  // Semua file user (binary-safe)
+  for (const [name, {buf}] of Object.entries(fileData)) {
+    const ext = name.split('.').pop().toLowerCase();
+    // Inject SW ke semua file HTML
+    if (ext === 'html' || ext === 'htm') {
+      const text = new TextDecoder().decode(buf);
+      zip.file(name, htmlInject(text));
+    } else {
+      zip.file(name, buf);
+    }
+  }
+
+  zip.file('manifest.json', JSON.stringify(manifest, null, 2));
+  zip.file('sw.js', sw);
+  zip.file('splash.html', splashHtml);
+  zip.file('README.md', readme);
+
+  // Icon
+  if (iconB64) {
+    const b64data = iconB64.split(',')[1];
+    zip.file('icons/icon-192.png', b64data, { base64: true });
+    zip.file('icons/icon-512.png', b64data, { base64: true });
+  } else {
+    // Placeholder SVG icon
+    const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="80" fill="${theme}"/><text x="50%" y="55%" font-size="260" text-anchor="middle" dominant-baseline="middle">📱</text></svg>`;
+    zip.file('icons/icon-192.png', svgIcon);
+    zip.file('icons/icon-512.png', svgIcon);
+    zip.file('icons/icon.svg', svgIcon);
+  }
+
+  const blob = await zip.generateAsync({
+    type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 }
+  });
+
+  outName = slug + '_pwa.zip';
+  outBlob = blob;
+
+  showResult(appName, entry, featOn, blob.size, files.length);
+}
+
+function showResult(appName, entry, featOn, sz, fc) {
+  document.getElementById('prog-card').style.display = 'none';
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('btn-build').disabled = false;
+
+  const szStr = sz > 1048576 ? (sz/1048576).toFixed(2)+' MB' : (sz/1024).toFixed(1)+' KB';
+  document.getElementById('ri-grid').innerHTML = `
+    <div class="ri-item"><label>NAMA APP</label><span>${appName}</span></div>
+    <div class="ri-item"><label>ENTRY POINT</label><span>${entry}</span></div>
+    <div class="ri-item"><label>TOTAL FILE</label><span>${fc} file</span></div>
+    <div class="ri-item"><label>UKURAN PACKAGE</label><span>${szStr}</span></div>
+    <div class="ri-item"><label>OFFLINE MODE</label><span>${featOn('offline')?'✅ Aktif':'❌ Nonaktif'}</span></div>
+    <div class="ri-item"><label>FORMAT</label><span>PWA (Web App)</span></div>`;
+}
+
+function doDownload() {
+  if (!outBlob) return;
+  const url = URL.createObjectURL(outBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = outName; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function doReset() {
+  files = []; iconB64 = null; outBlob = null;
+  document.getElementById('file-list').innerHTML = '';
+  document.getElementById('media-preview').innerHTML = '';
+  document.getElementById('stat-label').textContent = '0 file · 0 KB';
+  document.getElementById('fc').textContent = '0';
+  document.getElementById('fs').textContent = '0 KB';
+  document.getElementById('app-name').value = '';
+  document.getElementById('prog-card').style.display = 'none';
+  document.getElementById('result-card').style.display = 'none';
+  document.getElementById('btn-build').disabled = false;
+  document.getElementById('icon-box').innerHTML = `<input type="file" id="icon-fi" accept="image/*" onchange="loadIcon(this)"><span id="icon-ph">🤖</span>`;
+}
+
+function showErr(m) { const e = document.getElementById('err-box'); e.textContent='⚠️ '+m; e.style.display='block'; e.scrollIntoView({behavior:'smooth'}); }
+function hideErr() { document.getElementById('err-box').style.display='none'; }
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
